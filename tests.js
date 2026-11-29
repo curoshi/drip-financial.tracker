@@ -89,11 +89,11 @@ function runTests() {
   const originalLog = console.log;
   console.log = function () {
     originalLog.apply(console, arguments);
-    if (arguments.length >= 2) {
-      const style = arguments[0] || '';
-      if (style.includes('color:green')) passed++;
-      if (style.includes('color:red')) failed++;
-    }
+    // assertEqual/assertTrue print '%cPASS%c label' or '%cFAIL%c label'
+    // as the FIRST argument, so check that text (not the style).
+    const text = String(arguments[0] || '');
+    if (text.startsWith('%cPASS')) passed++;
+    if (text.startsWith('%cFAIL')) failed++;
   };
 
   // --- roundMoney ---
@@ -228,22 +228,20 @@ function runTests() {
   assertEqual(getLimitForRange(60, '7days'), roundMoney((60 / daysInMonth()) * 7), 'getLimitForRange 7 days = seven day share');
   assertEqual(getLimitForRange(0, 'year'), 0, 'getLimitForRange returns 0 when no limit');
 
-  // Restore console.log and print the summary.
+  // The other test groups run in their own functions (some swap
+  // real storage for fakes). They are counted in the summary too.
+  runDuplicateTests();
+  runDeleteCategoryTests();
+  runSubscriptionTests();
+  runScenarioTests();
+  runTimeRangeTests();
+
+  // Restore console.log and print the summary for ALL groups.
   console.log = originalLog;
   console.log(
     '%c=== Results: ' + passed + ' passed, ' + failed + ' failed ===',
     'font-size:14px;font-weight:bold;color:' + (failed === 0 ? 'green' : 'red')
   );
-
-  // Duplicate tests run separately so they do not affect the count above.
-  runDuplicateTests();
-
-  // Category-delete and subscription tests also run separately
-  // because they temporarily swap real storage for fakes.
-  runDeleteCategoryTests();
-  runSubscriptionTests();
-  runScenarioTests();
-  runTimeRangeTests();
 }
 
 // Run the tests after the page is fully loaded.
